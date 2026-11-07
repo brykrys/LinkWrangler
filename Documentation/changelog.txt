@@ -1,3 +1,6 @@
+2.23
+- TOCs 120105, 50504, 20506, 16001, 11509
+
 2.22
 - Change default mode to "simple"
 - Stop processing chat events (for the Whisper feature) if a secret variable is detected
