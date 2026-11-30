@@ -250,6 +250,74 @@ local function LWGetValueTable()
 end
 
 -------------------------------------------------------------------------------------------
+-- BUTTON ART
+-------------------------------------------------------------------------------------------
+
+local LWButtonAtlases = {
+	CloseMain = {normal = "RedButton-Exit", pushed = "RedButton-exit-pressed"},
+	Minimize = {normal = "RedButton-Condense", pushed = "RedButton-Condense-Pressed"},
+	Maximize = {normal = "RedButton-Expand", pushed = "RedButton-Expand-Pressed"},
+}
+LWButtonAtlases.CloseComp = LWButtonAtlases.CloseMain
+local LWBUTTONATLASHIGHLIGHT = "RedButton-Highlight"
+local LWBUTTONATLASSIZE = 24
+
+do
+	local style = (WOW_PROJECT_CAMELOT and WOW_PROJECT_ID == WOW_PROJECT_CAMELOT) and "Forever" or "Retail"
+	local path = "Interface\\AddOns\\LinkWrangler\\Icons\\"..style.."\\"
+	LWButtonAtlases.Compare = {file = true, normal = path.."CompareUp", pushed = path.."CompareDown", disabled = path.."CompareDisabled"}
+	LWButtonAtlases.Whisper = {file = true, normal = path.."WhisperUp", pushed = path.."WhisperDown"}
+	LWButtonAtlases.Relink = {file = true, normal = path.."RelinkUp", pushed = path.."RelinkDown"}
+	LWButtonAtlases.Link = LWButtonAtlases.Relink
+	LWButtonAtlases.Dressup = {file = true, normal = path.."DressingRoomUp", pushed = path.."DressingRoomDown"}
+	LWButtonAtlases.Capture = {file = true, normal = path.."CaptureUp", pushed = path.."CaptureDown"}
+end
+
+local LWUseButtonAtlases = false
+do
+	local GetAtlasInfo = C_Texture and C_Texture.GetAtlasInfo
+	if GetAtlasInfo and GetAtlasInfo(LWBUTTONATLASHIGHLIGHT) then
+		LWUseButtonAtlases = true
+		for _, set in pairs(LWButtonAtlases) do
+			if not set.file and not (GetAtlasInfo(set.normal) and GetAtlasInfo(set.pushed)) then
+				LWUseButtonAtlases = false
+				break
+			end
+		end
+	end
+end
+
+local LWBUTTONSPACING = LWUseButtonAtlases and 24 or 20 -- vertical distance between stacked buttons
+local LWBUTTONPADDING = LWUseButtonAtlases and 22 or 16 -- tooltip right padding so text clears the buttons
+
+local function LWSetButtonTextureAtlas(texture, atlas, isFile)
+	if not texture then return end
+	if isFile then
+		texture:SetTexture(atlas)
+	else
+		texture:SetAtlas(atlas)
+	end
+	texture:ClearAllPoints()
+	texture:SetPoint("CENTER")
+	texture:SetSize(LWBUTTONATLASSIZE, LWBUTTONATLASSIZE)
+end
+
+local function LWApplyButtonArt(button, artType)
+	if not LWUseButtonAtlases then return end
+	artType = artType or button.ButtonType
+	if button.LWArt == artType then return end
+	local set = LWButtonAtlases[artType]
+	if not set then return end
+	button.LWArt = artType
+	LWSetButtonTextureAtlas(button:GetNormalTexture(), set.normal, set.file)
+	LWSetButtonTextureAtlas(button:GetPushedTexture(), set.pushed, set.file)
+	if set.disabled then
+		LWSetButtonTextureAtlas(button:GetDisabledTexture(), set.disabled, set.file)
+	end
+	LWSetButtonTextureAtlas(button:GetHighlightTexture(), LWBUTTONATLASHIGHLIGHT)
+end
+
+-------------------------------------------------------------------------------------------
 -- SAVED VARIABLE DEFAULTS AND CHECKS
 -------------------------------------------------------------------------------------------
 
@@ -837,6 +905,9 @@ local function LWGetAvailableCompare()
 	}
 	LWCompareData[frame] = info
 	frame.IsCompare = true
+	LWApplyButtonArt(info.buttonFrames.close)
+	LWApplyButtonArt(info.buttonFrames.relink)
+	LWApplyButtonArt(info.buttonFrames.capture)
 	frame:SetScale(LWSConfig.scale)
 	frame:RegisterForDrag("LeftButton")
 	frame:SetClampRectInsets(-LWSSpacing.left, LWSSpacing.right, LWSSpacing.top, -LWSSpacing.bottom)
@@ -894,26 +965,26 @@ local function LWShowCompareFrame(frame, link, anchor, parent)
 	-- button layout and padding
 	if LWSButtons.close then
 		closeButton:Show()
-		offset = -20
-		height = height + 20
-		padding = 16
+		offset = -LWBUTTONSPACING
+		height = height + LWBUTTONSPACING
+		padding = LWBUTTONPADDING
 	else
 		closeButton:Hide()
 	end
 	if LWSButtons.relink then
 		relinkButton:SetPoint("TOPRIGHT", closeButton, "TOPRIGHT", 0, offset)
 		relinkButton:Show()
-		offset = offset - 20
-		height = height + 20
-		padding = 16
+		offset = offset - LWBUTTONSPACING
+		height = height + LWBUTTONSPACING
+		padding = LWBUTTONPADDING
 	else
 		relinkButton:Hide()
 	end
 	if LWSButtons.capture then
 		captureButton:SetPoint("TOPRIGHT", closeButton, "TOPRIGHT", 0, offset)
 		captureButton:Show()
-		height = height + 20
-		padding = 16
+		height = height + LWBUTTONSPACING
+		padding = LWBUTTONPADDING
 	else
 		captureButton:Hide()
 	end
@@ -1166,6 +1237,12 @@ local function LWCreateTooltipFrame()
 	}
 	-- Initialize all other data fields
 	LWResetTooltipData(info)
+	LWApplyButtonArt(info.buttonFrames.close)
+	LWApplyButtonArt(info.buttonFrames.minimize)
+	LWApplyButtonArt(info.buttonFrames.compare)
+	LWApplyButtonArt(info.buttonFrames.whisper)
+	LWApplyButtonArt(info.buttonFrames.relink)
+	LWApplyButtonArt(info.buttonFrames.dressup)
 	-- Add new table to the data array
 	LWTooltipData[frame] = info
 	-- Notify other AddOns of tooltip creation
@@ -1219,11 +1296,14 @@ local function LWTooltipButtonLayout(frame, info)
 	local height = 12
 	local padding = 0
 
+	-- minimize button shows "condense" art on an open window, "expand" art on a minimized one
+	LWApplyButtonArt(minButton, info.minimized and "Maximize" or "Minimize")
+
 	if LWSButtons.close then
 		closeButton:Show()
-		offset = -20
-		height = height + 20
-		padding = 16
+		offset = -LWBUTTONSPACING
+		height = height + LWBUTTONSPACING
+		padding = LWBUTTONPADDING
 	else
 		closeButton:Hide()
 	end
@@ -1241,45 +1321,45 @@ local function LWTooltipButtonLayout(frame, info)
 	else
 		if LWSButtons.minimize then
 			minButton:SetPoint("TOPRIGHT",closeButton,"TOPRIGHT",0,offset)
-			offset = offset - 20
-			height = height + 20
-			padding = 16
+			offset = offset - LWBUTTONSPACING
+			height = height + LWBUTTONSPACING
+			padding = LWBUTTONPADDING
 			minButton:Show()
 		else
 			minButton:Hide()
 		end
 		if LWSButtons.compare and info.slots then
 			compareButton:SetPoint("TOPRIGHT",closeButton,"TOPRIGHT",0,offset)
-			offset = offset - 20
-			height = height + 20
-			padding = 16
+			offset = offset - LWBUTTONSPACING
+			height = height + LWBUTTONSPACING
+			padding = LWBUTTONPADDING
 			compareButton:Show()
 		else
 			compareButton:Hide()
 		end
 		if LWSButtons.whisper and info.whisper then
 			whisperButton:SetPoint("TOPRIGHT",closeButton,"TOPRIGHT",0,offset)
-			offset = offset - 20
-			height = height + 20
-			padding = 16
+			offset = offset - LWBUTTONSPACING
+			height = height + LWBUTTONSPACING
+			padding = LWBUTTONPADDING
 			whisperButton:Show()
 		else
 			whisperButton:Hide()
 		end
 		if LWSButtons.relink and info.textlink then
 			relinkButton:SetPoint("TOPRIGHT",closeButton,"TOPRIGHT",0,offset)
-			offset = offset - 20
-			height = height + 20
-			padding = 16
+			offset = offset - LWBUTTONSPACING
+			height = height + LWBUTTONSPACING
+			padding = LWBUTTONPADDING
 			relinkButton:Show()
 		else
 			relinkButton:Hide()
 		end
 		if LWSButtons.dressup and info.canDressup then
 			dressupButton:SetPoint("TOPRIGHT",closeButton,"TOPRIGHT",0,offset)
-			offset = offset - 20
-			height = height + 20
-			padding = 16
+			offset = offset - LWBUTTONSPACING
+			height = height + LWBUTTONSPACING
+			padding = LWBUTTONPADDING
 			dressupButton:Show()
 		else
 			dressupButton:Hide()
@@ -2445,7 +2525,7 @@ LinkWrangler.Startup.UpdateHandler = function(self, elapsed)
 			frame:SetHeight(36)
 			local titleWidth = info.titleFrame:GetStringWidth() + 36
 			if LWSButtons.close then
-				titleWidth = titleWidth + 22
+				titleWidth = titleWidth + LWBUTTONSPACING + 2
 			end
 			frame:SetWidth(titleWidth)
 		elseif info.state == 1 then
