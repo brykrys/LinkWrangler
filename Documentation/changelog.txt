@@ -1,3 +1,7 @@
+2.24
+- TOC 120107
+- New button art for Retail and Forever - textures and coding thanks to kid-chameleon
+
 2.23
 - TOCs 120105, 50504, 20506, 16001, 11509
 

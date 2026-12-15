@@ -22,3 +22,5 @@ Thanks for help and suggestions: Amavana, DwFMagik, dreamtgm, SaberHawke
 Thanks for localizations: condywl
 
 Thanks for packager: BigWigsMods/packager
+
+Thanks for refreshed button art for Retail & Forever: kid-chameleon
